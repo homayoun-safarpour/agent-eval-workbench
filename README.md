@@ -1,14 +1,12 @@
 # workbench
 
-**An agent can keep a 100% pass rate while it calls a forbidden tool and skips a required one, because the pass rate never reads the trace.**
+**Every task succeeded. The score was zero.**
+
+The [sample run](examples/forbidden_plus_missing_OUTPUT.json) marks each task as successful, yet its trace shows a forbidden call and a missing required call. The workbench scores the recorded actions alongside the reported outcome.
+
+[See the CLI output](examples/forbidden_plus_missing_CLI.txt) or score the same file locally. Change the input to `examples/bundle_good.json` to see the other outcome.
 
 [![CI](https://github.com/homayoun-safarpour/agent-eval-workbench/actions/workflows/ci.yml/badge.svg)](https://github.com/homayoun-safarpour/agent-eval-workbench/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
-
-Agent evaluation: score agent runs from their trace events and fail CI below a composite floor (exit 0 or 2).
-
-agent-eval-workbench is a command-line tool that runs YAML agent scenarios or reads exported runs and scores what the agent did from its trace. We built it because a pass rate shows only whether a task succeeded, whereas a successful run can still call a forbidden tool, skip a required one or cite an unapproved source. Given a run bundle, it applies fixed rules to each trace and combines task success, agreement between repeated trials, the gap between groups and forbidden or missing tools into one composite score. It prints a rate for each failure type and returns exit 2 below the `--min-composite` floor, so that CI can stop the change.
 
 ```bash
 git clone https://github.com/homayoun-safarpour/agent-eval-workbench
@@ -27,7 +25,7 @@ That command exits 2. The same command on `examples/bundle_good.json` exits 0.
 
 ![agent-eval-workbench: run bundle is checked by fixed rules on each trace; the result is FAIL with exit 2](docs/readme-flow.svg)
 
-[How it works](#how-it-works) · [Results](#what-each-result-means) · [Limits](#limits) · [Interview pack](docs/INTERVIEW.md) · [Cite](#citation) · Part of [a small open stack for checking AI agents and their judges](https://homayoun-safarpour.github.io)
+[How it works](#how-it-works) · [Exit codes](#what-each-result-means) · [Limits](#limits) · [More projects](https://homayoun-safarpour.github.io/#projects)
 
 ## What each result means
 
@@ -93,7 +91,7 @@ pip install -e ".[llm]" && OPENAI_API_KEY=... agent-eval run scenarios.yaml --ba
 | `fairness` | Group counts, rates, Wilson intervals, gap, ratio, warnings for groups under 5 trials |
 | `scorecard` | The composite, plus the non-reproducible check across trials |
 
-Interview pack: [docs/INTERVIEW.md](docs/INTERVIEW.md), five commands and three questions.
+[Walk through the scorecard](docs/INTERVIEW.md).
 
 ## Public benchmark
 
