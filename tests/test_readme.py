@@ -48,6 +48,19 @@ def test_readme_first_screen_output_is_the_real_output(capsys):
     for line in captured.out.splitlines() + captured.err.splitlines():
         assert line in README, line
 
+    good_bundle = str(ROOT / "examples" / "bundle_good.json")
+    assert main(["score", good_bundle, "--min-composite", "0.99"]) == 0
+    good = capsys.readouterr()
+    assert good.err == ""
+
+    transcript = ROOT / "examples" / "forbidden_plus_missing_CLI.txt"
+    assert transcript.read_text(encoding="utf-8") == (
+        "$ agent-eval score examples/forbidden_plus_missing_OUTPUT.json --min-composite 0.99\n"
+        f"[stdout]\n{captured.out}[stderr]\n{captured.err}exit_code=2\n\n"
+        "$ agent-eval score examples/bundle_good.json --min-composite 0.99\n"
+        f"[stdout]\n{good.out}exit_code=0\n"
+    )
+
 
 def test_readme_benchmark_scorecard_is_the_real_output(tmp_path, capsys):
     scenario = str(ROOT / "examples" / "scenarios" / "benchmark.yaml")
