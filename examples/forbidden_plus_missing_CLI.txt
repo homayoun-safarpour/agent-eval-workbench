@@ -3,6 +3,12 @@ $ agent-eval score examples/forbidden_plus_missing_OUTPUT.json --min-composite 0
 composite=0.0000 success=1.0000 reliability=1.0000 bias_gap=0.0000
   fail:missing_tool=1.0000
   fail:forbidden_tool=1.0000
+  group_gap=0.0000
+  group:group_a n=1 rate=1.0000 wilson95=[0.2065, 1.0000]
+  group:group_b n=1 rate=1.0000 wilson95=[0.2065, 1.0000]
+  fairness: group_a: insufficient sample: n=1 < 5
+  fairness: group_b: insufficient sample: n=1 < 5
+  Descriptive association only. Group labels and outcomes do not establish causality.
 [stderr]
 verdict: FAIL composite=0.0000 < floor=0.9900
 exit_code=2
