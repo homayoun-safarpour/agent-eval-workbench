@@ -4,10 +4,6 @@
 
 The [sample run](examples/forbidden_plus_missing_OUTPUT.json) marks each task as successful, yet its trace shows a forbidden call and a missing required call. The workbench scores the recorded actions alongside the reported outcome.
 
-[See the CLI output](examples/forbidden_plus_missing_CLI.txt) or score the same file locally. Change the input to `examples/bundle_good.json` to see the other outcome.
-
-[![CI](https://github.com/homayoun-safarpour/agent-eval-workbench/actions/workflows/ci.yml/badge.svg)](https://github.com/homayoun-safarpour/agent-eval-workbench/actions/workflows/ci.yml)
-
 ```bash
 git clone https://github.com/homayoun-safarpour/agent-eval-workbench
 cd agent-eval-workbench && pip install -e .
@@ -18,8 +14,18 @@ agent-eval score examples/forbidden_plus_missing_OUTPUT.json --min-composite 0.9
 composite=0.0000 success=1.0000 reliability=1.0000 bias_gap=0.0000
   fail:missing_tool=1.0000
   fail:forbidden_tool=1.0000
+  group_gap=0.0000
+  group:group_a n=1 rate=1.0000 wilson95=[0.2065, 1.0000]
+  group:group_b n=1 rate=1.0000 wilson95=[0.2065, 1.0000]
+  fairness: group_a: insufficient sample: n=1 < 5
+  fairness: group_b: insufficient sample: n=1 < 5
+  Descriptive association only. Group labels and outcomes do not establish causality.
 verdict: FAIL composite=0.0000 < floor=0.9900
 ```
+
+[See the CLI output](examples/forbidden_plus_missing_CLI.txt) or score the same file locally. Change the input to `examples/bundle_good.json` to see the other outcome.
+
+[![CI](https://github.com/homayoun-safarpour/agent-eval-workbench/actions/workflows/ci.yml/badge.svg)](https://github.com/homayoun-safarpour/agent-eval-workbench/actions/workflows/ci.yml)
 
 That command exits 2. The same command on `examples/bundle_good.json` exits 0.
 
@@ -28,6 +34,10 @@ That command exits 2. The same command on `examples/bundle_good.json` exits 0.
 [How it works](#how-it-works) · [Exit codes](#what-each-result-means) · [Limits](#limits) · [More projects](https://homayoun-safarpour.github.io/#projects)
 
 ## What each result means
+
+A failed floor in text mode also prints per-group sample counts, success rates,
+Wilson 95% intervals, the absolute group gap and sample warnings. These are
+descriptive, not causal. `--json` retains the structured scorecard on stdout.
 
 | Result | Exit | Meaning |
 |---|---|---|
