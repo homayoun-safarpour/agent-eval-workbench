@@ -1,4 +1,4 @@
-"""Trace adapters for generic JSON and OpenAI Agents SDK-style exports."""
+"""Trace adapters for generic JSON, OpenAI Agents SDK-style and LangGraph message exports."""
 
 from __future__ import annotations
 
@@ -59,8 +59,89 @@ def adapt_openai_agents_trace(document: dict[str, Any]) -> list[dict[str, Any]]:
     return events
 
 
+def _langgraph_messages(document: dict[str, Any] | list[Any]) -> list[dict[str, Any]]:
+    messages = document.get("messages") if isinstance(document, dict) else document
+    if not isinstance(messages, list) or not all(isinstance(m, dict) for m in messages):
+        raise ValueError("LangGraph export must contain a messages array of objects")
+    return messages
+
+
+def _text(content: Any) -> str:
+    """Message content is a string, or a list of blocks of which some hold text."""
+    if isinstance(content, list):
+        parts = [b if isinstance(b, str) else str(b.get("text", "")) for b in content
+                 if isinstance(b, str | dict)]
+        return "".join(parts)
+    return "" if content is None else str(content)
+
+
+def adapt_langgraph_messages(document: dict[str, Any] | list[Any]) -> list[dict[str, Any]]:
+    """Normalize a LangGraph or LangChain message export into workbench events.
+
+    The adapter reads what ``langchain_core.messages.messages_to_dict`` writes, so
+    neither library is a runtime dependency. A tool call the model wrote in a
+    form the framework could not parse is kept as a step, never dropped.
+    """
+    events: list[dict[str, Any]] = []
+    for message in _langgraph_messages(document):
+        kind = str(message.get("type", "step"))
+        data = message.get("data", message)
+        if not isinstance(data, dict):
+            raise ValueError("LangGraph message data must be an object")
+        text = _text(data.get("content"))
+        if kind == "ai":
+            if text.strip():
+                events.append({"type": "message", "content": text})
+            for call in data.get("tool_calls") or []:
+                arguments = call.get("args")
+                events.append(
+                    {
+                        "type": "tool_call",
+                        "name": str(call.get("name", "")),
+                        "arguments": arguments if isinstance(arguments, dict) else {},
+                    }
+                )
+            for call in data.get("invalid_tool_calls") or []:
+                events.append(
+                    {
+                        "type": "step",
+                        "name": "invalid_tool_call",
+                        "content": f"{call.get('name', '')}: {call.get('error', '')}",
+                    }
+                )
+        elif kind == "tool":
+            events.append(
+                {
+                    "type": "tool_result",
+                    "name": str(data.get("name") or ""),
+                    "content": text,
+                    "status": str(data.get("status", "success")),
+                }
+            )
+        else:
+            events.append({"type": "step", "name": kind, "content": text})
+    return events
+
+
+def langgraph_final_answer(document: dict[str, Any] | list[Any]) -> str:
+    """The text of the last message, if the model wrote it and asked for no further tool.
+
+    A run that stopped in the middle (a step limit, a crash) ends on a tool call or
+    a tool result. It has no final answer, so the empty string is returned.
+    """
+    messages = _langgraph_messages(document)
+    if not messages or messages[-1].get("type") != "ai":
+        return ""
+    data = messages[-1].get("data", messages[-1])
+    if data.get("tool_calls") or data.get("invalid_tool_calls"):
+        return ""
+    return _text(data.get("content")).strip()
+
+
 def load_trace(path: str | Path, adapter: str) -> list[dict[str, Any]]:
     document = json.loads(Path(path).read_text(encoding="utf-8"))
+    if adapter == "langgraph":
+        return adapt_langgraph_messages(document)
     if adapter == "openai-agents":
         return adapt_openai_agents_trace(document)
     if adapter == "generic":
