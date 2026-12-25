@@ -179,7 +179,8 @@ def main() -> int:
     results = [(case, run_case(case)) for case in CASES]
     bundle = {"schema_version": "1.0", "tasks": [result["task"] for _, result in results]}
     validate_document(bundle, "bundle")
-    (HERE / "bundle.json").write_text(json.dumps(bundle, indent=2) + "\n", encoding="utf-8")
+    with open(HERE / "bundle.json", "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(json.dumps(bundle, indent=2) + "\n")
 
     as_written = True
     print(f"{'case':30} {'trace check (workbench)':50} database check")

@@ -82,4 +82,5 @@ def test_the_example_command_exits_zero_and_the_guide_shows_its_real_output(caps
     assert "tool-refused-agent-says-done   clean" in out and "8 cases" in out
     guide = (EXAMPLE.parent.parent / "docs" / "LANGGRAPH.md").read_text(encoding="utf-8")
     shown = guide.split("```text\n", 1)[1].split("```", 1)[0]
-    assert shown.strip() == out.strip() == (EXAMPLE / "OUTPUT.txt").read_text(encoding="utf-8").strip()
+    recorded = (EXAMPLE / "OUTPUT.txt").read_text(encoding="utf-8")
+    assert shown.strip() == out.strip() == recorded.strip()
