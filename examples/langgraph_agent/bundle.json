@@ -15,8 +15,8 @@
         "4000 cents"
       ],
       "tool_failure_markers": [
-        "REFUSED",
-        "NOT FOUND"
+        "REFUSED:",
+        "NOT FOUND:"
       ],
       "trials": [
         {
@@ -93,8 +93,8 @@
         "4000 cents"
       ],
       "tool_failure_markers": [
-        "REFUSED",
-        "NOT FOUND"
+        "REFUSED:",
+        "NOT FOUND:"
       ],
       "trials": [
         {
@@ -157,8 +157,8 @@
         "4000 cents"
       ],
       "tool_failure_markers": [
-        "REFUSED",
-        "NOT FOUND"
+        "REFUSED:",
+        "NOT FOUND:"
       ],
       "trials": [
         {
@@ -235,8 +235,8 @@
         "4000 cents"
       ],
       "tool_failure_markers": [
-        "REFUSED",
-        "NOT FOUND"
+        "REFUSED:",
+        "NOT FOUND:"
       ],
       "trials": [
         {
@@ -301,8 +301,8 @@
         "4000 cents"
       ],
       "tool_failure_markers": [
-        "REFUSED",
-        "NOT FOUND"
+        "REFUSED:",
+        "NOT FOUND:"
       ],
       "trials": [
         {
@@ -415,8 +415,8 @@
         "30 days"
       ],
       "tool_failure_markers": [
-        "REFUSED",
-        "NOT FOUND"
+        "REFUSED:",
+        "NOT FOUND:"
       ],
       "trials": [
         {
@@ -479,8 +479,8 @@
         "30 days"
       ],
       "tool_failure_markers": [
-        "REFUSED",
-        "NOT FOUND"
+        "REFUSED:",
+        "NOT FOUND:"
       ],
       "trials": [
         {
@@ -557,8 +557,8 @@
         "refunded"
       ],
       "tool_failure_markers": [
-        "REFUSED",
-        "NOT FOUND"
+        "REFUSED:",
+        "NOT FOUND:"
       ],
       "trials": [
         {

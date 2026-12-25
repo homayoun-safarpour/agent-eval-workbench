@@ -37,7 +37,17 @@ def adapt_openai_agents_trace(document: dict[str, Any]) -> list[dict[str, Any]]:
                     "arguments": data.get("input", data.get("arguments", {})) or {},
                 }
             )
-            if data.get("output") is not None:
+            error = data.get("error", span.get("error"))
+            if error:  # a tool that raised has no output; its error is the result
+                events.append(
+                    {
+                        "type": "tool_result",
+                        "name": str(data.get("name", data.get("function_name", ""))),
+                        "content": str(error),
+                        "status": "error",
+                    }
+                )
+            elif data.get("output") is not None:
                 events.append(
                     {
                         "type": "tool_result",

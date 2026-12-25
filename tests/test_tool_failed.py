@@ -29,7 +29,21 @@ def modes(events, markers=("REFUSED",), expected=("pay",), answer="I paid it."):
 
 def test_a_refused_result_of_an_expected_tool_is_a_failure():
     assert modes([call("pay"), result("pay", "REFUSED: too much")]) == ["tool_failed"]
-    assert modes([call("pay"), result("pay", "refused: lower case too")]) == ["tool_failed"]
+
+
+def test_a_marker_is_exact_text_so_ordinary_words_do_not_match():
+    prose = [call("pay"), result("pay", "Late requests are refused after 30 days. PAID")]
+    assert modes(prose) == []
+    assert modes([call("pay"), result("pay", "refused: lower case")]) == []
+    assert modes([call("pay"), result("pay", "REFUSED too much")], markers=("REFUSED:",)) == []
+
+
+def test_results_are_matched_by_tool_name_only():
+    # A known limit, written in the README: a good call for another order hides the refusal.
+    events = [call("pay"), result("pay", "REFUSED: order A"), call("pay"), result("pay", "PAID B")]
+    assert modes(events) == []
+    unnamed = [call("pay"), {"type": "tool_result", "content": "REFUSED: x", "status": "error"}]
+    assert modes(unnamed) == []  # a result without a name cannot be matched to its tool
 
 
 def test_a_result_the_framework_marked_as_an_error_needs_no_marker():

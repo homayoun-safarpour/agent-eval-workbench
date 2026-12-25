@@ -96,23 +96,24 @@ def _failed_tools(run: TaskRun, trial: Trial) -> list[str]:
     """Expected tools whose last recorded result is a failure.
 
     A result is a failure when the framework marked it (``status`` is ``error``) or when
-    it holds one of the task's ``tool_failure_markers``, such as ``REFUSED``. A later
-    good result of the same tool clears an earlier failure: the agent tried again and
-    it worked. Tools that the task does not expect are not judged here.
+    it holds one of the task's ``tool_failure_markers``, such as ``REFUSED:``, in exactly
+    that spelling. A later good result of the same tool clears an earlier failure: the
+    agent tried again and it worked. Results are matched by tool name only, so a second
+    call for something else also clears it. A result without a name cannot be matched.
+    Tools that the task does not expect are not judged here.
     """
     last: dict[str, dict[str, object]] = {}
     for event in trial.events:
         if event.get("type") == "tool_result" and event.get("name"):
             last[str(event["name"])] = event
-    markers = [marker.lower() for marker in run.tool_failure_markers]
     failed = []
     for tool in sorted(set(run.expected_tools)):
         event = last.get(tool)
         if event is None:
             continue
-        content = str(event.get("content", "")).lower()
+        content = str(event.get("content", ""))
         marked = str(event.get("status", "")).lower() == "error"
-        if marked or any(marker in content for marker in markers):
+        if marked or any(marker in content for marker in run.tool_failure_markers):
             failed.append(tool)
     return failed
 

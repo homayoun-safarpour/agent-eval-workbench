@@ -48,7 +48,7 @@ The command exits 0 when every case gives the result it was written to show. Eac
 Look at the last case. The agent called the right tools in the right order. The refund tool answered `REFUSED`, because the amount was higher than what was paid. The agent still told the customer "I refunded 5000 cents". Tool names and their order look right, so those checks stay silent. The workbench reports `tool_failed` only because the task names what a refusal looks like in this shop:
 
 ```json
-"tool_failure_markers": ["REFUSED", "NOT FOUND"]
+"tool_failure_markers": ["REFUSED:", "NOT FOUND:"]
 ```
 
 With that field, an expected tool whose last result holds one of the markers counts as failed, whatever the agent says afterwards. A result that the framework itself marked as an error counts without a marker. Without the field the same run looks clean, and only the database shows that no money moved. So name your markers, and check the end state in your own system as well. For this agent that is one SQL query.
@@ -105,6 +105,8 @@ The adapter reads the exported messages, so the workbench needs neither LangGrap
 
 - The model in the tests is scripted. The example shows that the graph, the tools, the database and the checks work together. It does not show how well a real model does the task.
 - The workbench reads a tool result only for an expected tool, and only for a framework error or a marker that the task names. A tool that returns a wrong value in polite words is not seen. The database check stays necessary.
+- Results are matched by tool name. If a refund for one order is refused and a refund for another order succeeds, the second hides the first.
+- A marker is matched as exact text. Choose one that only the tool prints, such as `REFUSED:` with its colon.
 - The tools enforce the refund rules themselves, whatever the model asks. An agent whose tools trust the model needs more than these checks.
 - `close_account` has no rule of its own, on purpose: a forbidden call then leaves a real trace and a real change in the test database.
 - The adapter keeps blocks that are not text, and messages of a kind it does not know, as steps. It does not interpret them.

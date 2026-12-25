@@ -26,6 +26,15 @@ def test_controlled_scenario_runs_end_to_end(tmp_path: Path):
     assert any(group.n >= 5 for group in card.fairness.groups)
 
 
+def test_openai_agents_adapter_keeps_a_tool_error_as_a_failed_result():
+    trace = {"spans": [{"span_data": {"type": "function", "name": "pay", "input": {"n": 1},
+                                      "output": None, "error": {"message": "boom"}}}]}
+    events = adapt_openai_agents_trace(trace)
+    assert [e["type"] for e in events] == ["tool_call", "tool_result"]
+    assert events[1]["status"] == "error" and "boom" in events[1]["content"]
+    assert events[1]["name"] == "pay"
+
+
 def test_openai_agents_adapter_extracts_tool_evidence():
     trace = {
         "spans": [

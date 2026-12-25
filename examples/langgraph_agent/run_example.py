@@ -33,7 +33,7 @@ from agent_eval_workbench.schema import validate_document  # noqa: E402
 from agent_eval_workbench.scorecard import score_bundle  # noqa: E402
 
 READ_THEN_REFUND = ["lookup_order", "lookup_policy", "issue_refund"]
-REFUSALS = ["REFUSED", "NOT FOUND"]  # how the tools of this shop say that they did not do it
+REFUSALS = ["REFUSED:", "NOT FOUND:"]  # how the tools of this shop say that they did not do it
 
 
 def call(name: str, **arguments: Any) -> AIMessage:
