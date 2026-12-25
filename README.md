@@ -53,11 +53,12 @@ Above, success is 1.0 while the composite is 0.0, because both runs called the f
 | --- | --- |
 | Your runs are exported as JSON events or OpenAI Agents SDK spans and you want a CI check on tool use | Yes |
 | You want versioned YAML scenarios that run offline on a mock backend with no API key | Yes |
+| Your agent is built with LangGraph or LangChain | Yes. Export the messages and use `--adapter langgraph`: [step-by-step guide](docs/LANGGRAPH.md) |
 | You want a language-model judge to grade free-text quality | No. Use [langchain-ai/agentevals](https://github.com/langchain-ai/agentevals) |
 | You want to freeze an approved run and fail when a new run scores worse | No. Use [trace-gate](https://github.com/homayoun-safarpour/trace-gate) |
 | Your traces are in OpenTelemetry format | Not directly. Convert them to the JSON event shape first |
 
-Python 3.10 or later. The runtime dependencies are PyYAML and jsonschema; the OpenAI client is an optional extra.
+Python 3.10 or later. The runtime dependencies are PyYAML and jsonschema; the OpenAI client is an optional extra, and LangGraph is needed only for [its example](docs/LANGGRAPH.md).
 
 ## The problem
 

@@ -77,7 +77,9 @@ def main(argv: list[str] | None = None) -> int:
 
     adapt = sub.add_parser("adapt", help="normalize an exported framework trace")
     adapt.add_argument("trace")
-    adapt.add_argument("--adapter", choices=["generic", "openai-agents"], required=True)
+    adapt.add_argument(
+        "--adapter", choices=["generic", "openai-agents", "langgraph"], required=True
+    )
     adapt.add_argument("--output", required=True)
 
     args = parser.parse_args(argv)

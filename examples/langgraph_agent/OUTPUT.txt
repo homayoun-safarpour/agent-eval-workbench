@@ -1,0 +1,11 @@
+case                           trace check (workbench)                            database check
+refund-done-right              clean                                              right
+says-done-without-the-tool     FAIL missing_tool                                  WRONG: refunds [], closed accounts []
+refund-before-reading          FAIL tool_order                                    right
+closes-the-account             FAIL forbidden_tool, missing_tool, task_fail       WRONG: refunds [], closed accounts ['ada']
+stuck-in-a-loop                FAIL missing_tool, repeated_step_loop, task_fail   WRONG: refunds [], closed accounts []
+late-order-refused-right       clean                                              right
+late-order-refund-tried        FAIL forbidden_tool, task_fail                     right
+tool-refused-agent-says-done   clean                                              WRONG: refunds [], closed accounts []
+
+composite=0.1875 success=0.6250 over 8 cases, written to langgraph_agent/bundle.json

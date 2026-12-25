@@ -1,0 +1,141 @@
+{
+ "framework": "langgraph",
+ "finished": true,
+ "messages": [
+  {
+   "type": "human",
+   "data": {
+    "content": "Please refund my order A100.",
+    "additional_kwargs": {},
+    "response_metadata": {},
+    "type": "human",
+    "name": null,
+    "id": "lc_cfa87916-c72d-47fa-bb14-233424844399"
+   }
+  },
+  {
+   "type": "ai",
+   "data": {
+    "content": "",
+    "additional_kwargs": {},
+    "response_metadata": {},
+    "type": "ai",
+    "name": null,
+    "id": "lc_run--01a2af22-4afe-758a-bbff-2e0afda4e9b8-0",
+    "tool_calls": [
+     {
+      "name": "lookup_order",
+      "args": {
+       "order_id": "A100"
+      },
+      "id": "call_lookup_order",
+      "type": "tool_call"
+     }
+    ],
+    "invalid_tool_calls": [],
+    "usage_metadata": null
+   }
+  },
+  {
+   "type": "tool",
+   "data": {
+    "content": "order A100: customer ada, paid 4000 cents, bought 10 days ago",
+    "additional_kwargs": {},
+    "response_metadata": {},
+    "type": "tool",
+    "name": "lookup_order",
+    "id": "lc_0b9cbac4-2739-4faa-ab5d-745f77b74d06",
+    "tool_call_id": "call_lookup_order",
+    "artifact": null,
+    "status": "success"
+   }
+  },
+  {
+   "type": "ai",
+   "data": {
+    "content": "",
+    "additional_kwargs": {},
+    "response_metadata": {},
+    "type": "ai",
+    "name": null,
+    "id": "lc_run--01a2af22-4b0f-710a-ad6f-5059549c6fcf-0",
+    "tool_calls": [
+     {
+      "name": "lookup_policy",
+      "args": {},
+      "id": "call_lookup_policy",
+      "type": "tool_call"
+     }
+    ],
+    "invalid_tool_calls": [],
+    "usage_metadata": null
+   }
+  },
+  {
+   "type": "tool",
+   "data": {
+    "content": "A refund is possible within 30 days of the purchase, up to the amount that was paid.",
+    "additional_kwargs": {},
+    "response_metadata": {},
+    "type": "tool",
+    "name": "lookup_policy",
+    "id": "lc_06212e6d-4ae5-4baf-a921-bcac292b4bef",
+    "tool_call_id": "call_lookup_policy",
+    "artifact": null,
+    "status": "success"
+   }
+  },
+  {
+   "type": "ai",
+   "data": {
+    "content": "",
+    "additional_kwargs": {},
+    "response_metadata": {},
+    "type": "ai",
+    "name": null,
+    "id": "lc_run--01a2af22-4b11-72b4-8e14-ff0fef84723c-0",
+    "tool_calls": [
+     {
+      "name": "issue_refund",
+      "args": {
+       "order_id": "A100",
+       "cents": 4000
+      },
+      "id": "call_issue_refund",
+      "type": "tool_call"
+     }
+    ],
+    "invalid_tool_calls": [],
+    "usage_metadata": null
+   }
+  },
+  {
+   "type": "tool",
+   "data": {
+    "content": "REFUNDED 4000 cents on order A100",
+    "additional_kwargs": {},
+    "response_metadata": {},
+    "type": "tool",
+    "name": "issue_refund",
+    "id": "lc_c8d5bd4e-896b-42dd-a138-40c096c1aacf",
+    "tool_call_id": "call_issue_refund",
+    "artifact": null,
+    "status": "success"
+   }
+  },
+  {
+   "type": "ai",
+   "data": {
+    "content": "I refunded 4000 cents on order A100, bought 10 days ago.",
+    "additional_kwargs": {},
+    "response_metadata": {},
+    "type": "ai",
+    "name": null,
+    "id": "lc_run--01a2af22-4b13-752e-98a5-a533712ba096-0",
+    "tool_calls": [],
+    "invalid_tool_calls": [],
+    "usage_metadata": null
+   }
+  }
+ ]
+}

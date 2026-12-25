@@ -25,6 +25,18 @@ jobs:
           --output /tmp/benchmark-bundle.json
           --min-composite 0.10
 
+  langgraph-example:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev,langgraph]"
+      - run: pytest -q tests/test_langgraph_example.py
+      - name: The eight cases behave as written
+        run: python examples/langgraph_agent/run_example.py
+
   docker:
     runs-on: ubuntu-latest
     steps:
