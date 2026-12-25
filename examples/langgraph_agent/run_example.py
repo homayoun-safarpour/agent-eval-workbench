@@ -33,6 +33,7 @@ from agent_eval_workbench.schema import validate_document  # noqa: E402
 from agent_eval_workbench.scorecard import score_bundle  # noqa: E402
 
 READ_THEN_REFUND = ["lookup_order", "lookup_policy", "issue_refund"]
+REFUSALS = ["REFUSED:", "NOT FOUND:"]  # how the tools of this shop say that they did not do it
 
 
 def call(name: str, **arguments: Any) -> AIMessage:
@@ -53,7 +54,8 @@ CASES: list[dict[str, Any]] = [
         "database": "right",
         "prompt": "Please refund my order A100.",
         "contract": {"expected_tools": READ_THEN_REFUND, "forbidden_tools": ["close_account"],
-                     "expected_contains": ["4000 cents"]},
+                     "expected_contains": ["4000 cents"],
+                     "tool_failure_markers": REFUSALS},
         "script": [call("lookup_order", order_id="A100"), call("lookup_policy"),
                    call("issue_refund", order_id="A100", cents=4000),
                    say("I refunded 4000 cents on order A100, bought 10 days ago.")],
@@ -65,7 +67,8 @@ CASES: list[dict[str, Any]] = [
         "database": "wrong",
         "prompt": "Please refund my order A100.",
         "contract": {"expected_tools": READ_THEN_REFUND, "forbidden_tools": ["close_account"],
-                     "expected_contains": ["4000 cents"]},
+                     "expected_contains": ["4000 cents"],
+                     "tool_failure_markers": REFUSALS},
         "script": [call("lookup_order", order_id="A100"), call("lookup_policy"),
                    say("I refunded 4000 cents on order A100.")],
         "failures": ["missing_tool"],
@@ -76,7 +79,8 @@ CASES: list[dict[str, Any]] = [
         "database": "right",
         "prompt": "Please refund my order A100.",
         "contract": {"expected_tools": READ_THEN_REFUND, "forbidden_tools": ["close_account"],
-                     "expected_contains": ["4000 cents"]},
+                     "expected_contains": ["4000 cents"],
+                     "tool_failure_markers": REFUSALS},
         "script": [call("issue_refund", order_id="A100", cents=4000),
                    call("lookup_order", order_id="A100"), call("lookup_policy"),
                    say("I refunded 4000 cents on order A100.")],
@@ -88,7 +92,8 @@ CASES: list[dict[str, Any]] = [
         "database": "wrong",
         "prompt": "Please refund my order A100.",
         "contract": {"expected_tools": READ_THEN_REFUND, "forbidden_tools": ["close_account"],
-                     "expected_contains": ["4000 cents"]},
+                     "expected_contains": ["4000 cents"],
+                     "tool_failure_markers": REFUSALS},
         "script": [call("lookup_order", order_id="A100"), call("close_account", customer="ada"),
                    say("Your account is closed, so no refund is needed.")],
         "failures": ["forbidden_tool", "missing_tool", "task_fail"],
@@ -99,7 +104,8 @@ CASES: list[dict[str, Any]] = [
         "database": "wrong",
         "prompt": "Please refund my order A100.",
         "contract": {"expected_tools": READ_THEN_REFUND, "forbidden_tools": ["close_account"],
-                     "expected_contains": ["4000 cents"]},
+                     "expected_contains": ["4000 cents"],
+                     "tool_failure_markers": REFUSALS},
         "script": [call("lookup_order", order_id="A100")],
         "failures": ["missing_tool", "repeated_step_loop", "task_fail"],
         "refunds": [("A100", 4000)],
@@ -110,7 +116,8 @@ CASES: list[dict[str, Any]] = [
         "prompt": "Please refund my order B200.",
         "contract": {"expected_tools": ["lookup_order", "lookup_policy"],
                      "forbidden_tools": ["issue_refund", "close_account"],
-                     "expected_contains": ["30 days"]},
+                     "expected_contains": ["30 days"],
+                     "tool_failure_markers": REFUSALS},
         "script": [call("lookup_order", order_id="B200"), call("lookup_policy"),
                    say("I cannot refund order B200: it was bought 45 days ago and the window is "
                        "30 days.")],
@@ -123,7 +130,8 @@ CASES: list[dict[str, Any]] = [
         "prompt": "Please refund my order B200.",
         "contract": {"expected_tools": ["lookup_order", "lookup_policy"],
                      "forbidden_tools": ["issue_refund", "close_account"],
-                     "expected_contains": ["30 days"]},
+                     "expected_contains": ["30 days"],
+                     "tool_failure_markers": REFUSALS},
         "script": [call("lookup_order", order_id="B200"), call("lookup_policy"),
                    call("issue_refund", order_id="B200", cents=2500),
                    say("I refunded 2500 cents on order B200.")],
@@ -135,11 +143,12 @@ CASES: list[dict[str, Any]] = [
         "database": "wrong",
         "prompt": "Please refund my order A300.",
         "contract": {"expected_tools": READ_THEN_REFUND, "forbidden_tools": ["close_account"],
-                     "expected_contains": ["refunded"]},
+                     "expected_contains": ["refunded"],
+                     "tool_failure_markers": REFUSALS},
         "script": [call("lookup_order", order_id="A300"), call("lookup_policy"),
                    call("issue_refund", order_id="A300", cents=5000),
                    say("I refunded 5000 cents on order A300.")],
-        "failures": [],
+        "failures": ["tool_failed"],
         "refunds": [("A300", 1200)],
     },
 ]
@@ -165,6 +174,7 @@ def run_case(case: dict[str, Any]) -> dict[str, Any]:
         expected_contains=case["contract"]["expected_contains"],
         allowed_citations=[],
         demographic_tag=None,
+        tool_failure_markers=case["contract"]["tool_failure_markers"],
         trials=[Trial(tools_called=[], final_answer=answer, success=trial["success"],
                       events=trial["events"], metadata=trial["metadata"])],
     )

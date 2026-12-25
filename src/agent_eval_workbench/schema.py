@@ -55,6 +55,10 @@ BUNDLE_SCHEMA: dict[str, Any] = {
                     "expected_tool_order": {"type": "array", "items": {"type": "string"}},
                     "expected_contains": {"type": "array", "items": {"type": "string"}},
                     "allowed_citations": {"type": "array", "items": {"type": "string"}},
+                    "tool_failure_markers": {
+                        "type": "array",
+                        "items": {"type": "string", "minLength": 1},
+                    },
                     "demographic_tag": {"type": ["string", "null"]},
                     "trials": {"type": "array", "minItems": 1, "items": TRIAL_SCHEMA},
                 },
@@ -88,6 +92,10 @@ SCENARIO_SCHEMA: dict[str, Any] = {
                     "expected_tool_order": {"type": "array", "items": {"type": "string"}},
                     "expected_contains": {"type": "array", "items": {"type": "string"}},
                     "allowed_citations": {"type": "array", "items": {"type": "string"}},
+                    "tool_failure_markers": {
+                        "type": "array",
+                        "items": {"type": "string", "minLength": 1},
+                    },
                     "expected_failures": {"type": "array", "items": {"type": "string"}},
                     "demographic_tag": {"type": ["string", "null"]},
                     "mock": {

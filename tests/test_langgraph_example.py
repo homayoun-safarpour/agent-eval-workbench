@@ -5,6 +5,7 @@ Skipped when LangGraph is not installed: pip install -e ".[dev,langgraph]"
 
 import json
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -27,6 +28,7 @@ from agent_eval_workbench.adapters import (  # noqa: E402
     adapt_langgraph_messages,
     langgraph_final_answer,
 )
+from agent_eval_workbench.failures import detect_failures  # noqa: E402
 from agent_eval_workbench.schema import validate_document  # noqa: E402
 
 RESULTS = {case["id"]: (case, run_example.run_case(case)) for case in run_example.CASES}
@@ -40,12 +42,14 @@ def test_the_workbench_reports_what_the_case_was_written_to_show(case_id):
     assert right == (case["database"] == "right")
 
 
-def test_a_refused_refund_passes_the_trace_check_and_only_the_database_shows_it():
+def test_a_refused_refund_is_reported_only_when_the_task_says_what_a_refusal_looks_like():
     case, result = RESULTS["tool-refused-agent-says-done"]
     refused = [e for e in result["task"]["trials"][0]["events"] if e["type"] == "tool_result"][-1]
-    assert refused["content"].startswith("REFUSED") and result["found"] == []
+    assert refused["content"].startswith("REFUSED") and result["found"] == ["tool_failed"]
     assert result["task"]["trials"][0]["final_answer"] == "I refunded 5000 cents on order A300."
     assert result["refunds"] == [] and case["refunds"] == [("A300", 1200)]
+    blind = replace(result["judged"], tool_failure_markers=[])
+    assert detect_failures(blind, blind.trials[0]) == []  # the trace alone still looks clean
 
 
 def test_a_loop_is_cut_off_and_keeps_what_was_done():
@@ -117,7 +121,7 @@ def test_text_in_an_order_number_is_a_value_never_a_command():
 def test_the_example_command_exits_zero_and_the_guide_shows_its_real_output(capsys, tmp_path):
     assert run_example.main(tmp_path / "bundle.json") == 0
     out = capsys.readouterr().out
-    assert "tool-refused-agent-says-done   clean" in out and "8 cases" in out
+    assert "tool-refused-agent-says-done   FAIL tool_failed" in out and "8 cases" in out
     guide = (EXAMPLE.parent.parent / "docs" / "LANGGRAPH.md").read_text(encoding="utf-8")
     shown = guide.split("```text\n", 1)[1].split("```", 1)[0]
     recorded = (EXAMPLE / "OUTPUT.txt").read_text(encoding="utf-8")

@@ -13,7 +13,10 @@ A bundle contains evaluated tasks and one or more trials. Trial evidence can inc
 - operational metadata such as backend, trial index, model, tokens, and recorded cost.
 
 Task contracts define expected, forbidden, and ordered tools; required answer text; allowed citation
-URLs or hosts; and an optional group tag.
+URLs or hosts; and an optional group tag. The optional `tool_failure_markers` lists the texts by
+which a tool of this task says that it did not do its work, such as `REFUSED:`. An expected tool
+whose last result holds one of them in exactly that spelling, or has `status: error`, is reported
+as `tool_failed`. A `tool_result` needs a `name` to be matched to its tool.
 
 ```bash
 agent-eval validate examples/bundle_good.json --kind bundle

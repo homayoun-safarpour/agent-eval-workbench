@@ -68,7 +68,7 @@ Agent evaluations often report one success rate. That number hides flaky retries
 
 1. `agent-eval run` executes YAML scenarios on the mock backend and writes a versioned bundle.
 2. `agent-eval score` runs the detectors on every trial of a bundle and prints the scorecard.
-3. The composite is `success × reliability − (group gap + forbidden-tool rate + 0.5 × missing-tool rate)`, kept between 0 and 1. A trial counts as a success only when its `success` flag is true, its answer is not empty and it contains every `expected_contains` phrase. Reliability is how far repeated trials of a task agree; it scales success, so an agent that fails every task scores 0 however consistently it fails.
+3. The composite is `success × reliability − (group gap + forbidden-tool rate + 0.5 × missing-tool rate + 0.5 × failed-tool rate)`, kept between 0 and 1. A tool counts as failed when the task expects it and its last result is a framework error or holds one of the task's `tool_failure_markers`. A trial counts as a success only when its `success` flag is true, its answer is not empty and it contains every `expected_contains` phrase. Reliability is how far repeated trials of a task agree; it scales success, so an agent that fails every task scores 0 however consistently it fails.
 
 ```bash
 agent-eval run examples/scenarios/benchmark.yaml --output run.json --min-composite 0.10
@@ -98,7 +98,7 @@ pip install -e ".[llm]" && OPENAI_API_KEY=... agent-eval run scenarios.yaml --ba
 | `runner` | Runs YAML scenarios on the mock or OpenAI backend and writes a bundle |
 | `adapters` | Turns generic JSON events or exported OpenAI Agents SDK spans into events, without the SDK |
 | `schema` | JSON Schema 2020-12 contracts; unknown fields fail ([docs/SCHEMAS.md](docs/SCHEMAS.md)) |
-| `failures` | Task failure, missing, forbidden and out-of-order tools, unapproved citations, repeated-step loops |
+| `failures` | Task failure, missing, forbidden, out-of-order and failed tools, unapproved citations, repeated-step loops |
 | `fairness` | Group counts, rates, Wilson intervals, gap, ratio, warnings for groups under 5 trials |
 | `scorecard` | The composite, plus the non-reproducible check across trials |
 
@@ -130,7 +130,8 @@ The script then prints the paths of the two files it rewrote, [`examples/benchma
 - It is not a language-model judge. It checks tool calls, required text, citation hosts and repeated steps, and it does not grade the meaning of an answer.
 - Where a task gives no `expected_contains`, the score trusts the run's own success flag: any non-empty answer marked `success: true` counts as a success.
 - A group with fewer than 5 trials still counts in the group gap at full weight, so one failed trial in a small group can pull the composite to 0. The scorecard warns about such groups.
-- Only the group gap and forbidden or missing tools lower the composite directly. Loops, tool order and citation failures show as rates.
+- Only the group gap and forbidden, missing or failed tools lower the composite directly. Loops, tool order and citation failures show as rates.
+- A failed tool is found by its result: a framework error, or a text from `tool_failure_markers` in exactly that spelling. A marker that also occurs in ordinary answers, such as the bare word `refused`, gives false failures; use the tool's own prefix, such as `REFUSED:`. Results are matched by tool name, so a later good call of the same tool for something else hides an earlier failure. A bundle written before this field existed loses points if an expected tool's last result has `status: error`.
 - The benchmark is synthetic. It tests detector behaviour, not agent quality on open-world traces.
 - The citation check compares URLs and hosts with an allowlist. It does not check that the source supports the answer.
 - Group output is descriptive. It does not identify causes or establish fairness.

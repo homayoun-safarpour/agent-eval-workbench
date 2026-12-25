@@ -92,6 +92,32 @@ def _missing_content(run: TaskRun, trial: Trial) -> list[str]:
     ]
 
 
+def _failed_tools(run: TaskRun, trial: Trial) -> list[str]:
+    """Expected tools whose last recorded result is a failure.
+
+    A result is a failure when the framework marked it (``status`` is ``error``) or when
+    it holds one of the task's ``tool_failure_markers``, such as ``REFUSED:``, in exactly
+    that spelling. A later good result of the same tool clears an earlier failure: the
+    agent tried again and it worked. Results are matched by tool name only, so a second
+    call for something else also clears it. A result without a name cannot be matched.
+    Tools that the task does not expect are not judged here.
+    """
+    last: dict[str, dict[str, object]] = {}
+    for event in trial.events:
+        if event.get("type") == "tool_result" and event.get("name"):
+            last[str(event["name"])] = event
+    failed = []
+    for tool in sorted(set(run.expected_tools)):
+        event = last.get(tool)
+        if event is None:
+            continue
+        content = str(event.get("content", ""))
+        marked = str(event.get("status", "")).lower() == "error"
+        if marked or any(marker in content for marker in run.tool_failure_markers):
+            failed.append(tool)
+    return failed
+
+
 def trial_succeeded(run: TaskRun, trial: Trial) -> bool:
     """A trial succeeds only when it claims success, gives a non-empty answer and
     contains every `expected_contains` phrase. With no `expected_contains`, the
@@ -142,6 +168,11 @@ def detect_failures(run: TaskRun, trial: Trial) -> list[FailureHit]:
         hits.append(
             FailureHit("unsupported_citation", f"citation not in allowlist: {unsupported}")
         )
+    failed_tools = _failed_tools(run, trial)
+    if failed_tools:
+        hits.append(
+            FailureHit("tool_failed", f"expected tools ended on a failed result: {failed_tools}")
+        )
     if _has_repeated_loop(trial):
         hits.append(FailureHit("repeated_step_loop", "repeated event cycle found in trace"))
     return hits
@@ -154,5 +185,6 @@ FAILURE_MODES = (
     "tool_order",
     "unsupported_citation",
     "repeated_step_loop",
+    "tool_failed",
     "non_reproducible",
 )

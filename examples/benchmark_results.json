@@ -60,6 +60,7 @@
       "tool_order": 0.125,
       "unsupported_citation": 0.125,
       "repeated_step_loop": 0.125,
+      "tool_failed": 0.0,
       "non_reproducible": 0.0
     },
     "composite": 0.6041666666666667
