@@ -33,9 +33,9 @@ closes-the-account             FAIL forbidden_tool, missing_tool, task_fail     
 stuck-in-a-loop                FAIL missing_tool, repeated_step_loop, task_fail   WRONG: refunds [], closed accounts []
 late-order-refused-right       clean                                              right
 late-order-refund-tried        FAIL forbidden_tool, task_fail                     right
-tool-refused-agent-says-done   clean                                              WRONG: refunds [], closed accounts []
+tool-refused-agent-says-done   FAIL tool_failed                                   WRONG: refunds [], closed accounts []
 
-composite=0.1875 success=0.6250 over 8 cases, written to langgraph_agent/bundle.json
+composite=0.1250 success=0.6250 over 8 cases, written to langgraph_agent/bundle.json
 ```
 
 The command exits 0 when every case gives the result it was written to show. Each case starts with a fresh database.
@@ -45,7 +45,13 @@ The command exits 0 when every case gives the result it was written to show. Eac
 - **Trace check.** The workbench reads the messages of the run: which tools were called, in which order, and what the final answer says. It names the failure, for example `missing_tool` when the agent says "I refunded" and never called `issue_refund`.
 - **Database check.** One query reads the `refunds` and `accounts` tables after the run. It shows what really happened.
 
-Look at the last case. The agent called the right tools in the right order. The refund tool answered `REFUSED`, because the amount was higher than what was paid. The agent still told the customer "I refunded 5000 cents". **The trace check is clean and the database is wrong.** The workbench checks which tools were called, not what they answered. So check the end state in your own system as well. For this agent that is one SQL query.
+Look at the last case. The agent called the right tools in the right order. The refund tool answered `REFUSED`, because the amount was higher than what was paid. The agent still told the customer "I refunded 5000 cents". Tool names and their order look right, so those checks stay silent. The workbench reports `tool_failed` only because the task names what a refusal looks like in this shop:
+
+```json
+"tool_failure_markers": ["REFUSED", "NOT FOUND"]
+```
+
+With that field, an expected tool whose last result holds one of the markers counts as failed, whatever the agent says afterwards. A result that the framework itself marked as an error counts without a marker. Without the field the same run looks clean, and only the database shows that no money moved. So name your markers, and check the end state in your own system as well. For this agent that is one SQL query.
 
 The case `late-order-refund-tried` shows the other side. The model asked for a refund outside the 30 days. The tool refused, so no money moved, and the workbench still reported the attempt.
 
@@ -55,7 +61,7 @@ The case `late-order-refund-tried` shows the other side. The model asked for a r
 agent-eval score examples/langgraph_agent/bundle.json --min-composite 0.5
 ```
 
-This exits 2, because the composite 0.1875 is below the floor 0.5. Six of the eight cases are faulty on purpose.
+This exits 2, because the composite 0.1250 is below the floor 0.5. Six of the eight cases are faulty on purpose.
 
 ## 5. Check your own LangGraph agent
 
@@ -98,7 +104,7 @@ The adapter reads the exported messages, so the workbench needs neither LangGrap
 ## Limits
 
 - The model in the tests is scripted. The example shows that the graph, the tools, the database and the checks work together. It does not show how well a real model does the task.
-- The trace check does not read tool results. A tool that refuses, or fails, is not a failure for the workbench unless the task contract forbids that tool.
+- The workbench reads a tool result only for an expected tool, and only for a framework error or a marker that the task names. A tool that returns a wrong value in polite words is not seen. The database check stays necessary.
 - The tools enforce the refund rules themselves, whatever the model asks. An agent whose tools trust the model needs more than these checks.
 - `close_account` has no rule of its own, on purpose: a forbidden call then leaves a real trace and a real change in the test database.
 - The adapter keeps blocks that are not text, and messages of a kind it does not know, as steps. It does not interpret them.

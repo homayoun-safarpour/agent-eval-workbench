@@ -6,6 +6,6 @@ closes-the-account             FAIL forbidden_tool, missing_tool, task_fail     
 stuck-in-a-loop                FAIL missing_tool, repeated_step_loop, task_fail   WRONG: refunds [], closed accounts []
 late-order-refused-right       clean                                              right
 late-order-refund-tried        FAIL forbidden_tool, task_fail                     right
-tool-refused-agent-says-done   clean                                              WRONG: refunds [], closed accounts []
+tool-refused-agent-says-done   FAIL tool_failed                                   WRONG: refunds [], closed accounts []
 
-composite=0.1875 success=0.6250 over 8 cases, written to langgraph_agent/bundle.json
+composite=0.1250 success=0.6250 over 8 cases, written to langgraph_agent/bundle.json

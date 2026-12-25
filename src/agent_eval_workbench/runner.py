@@ -91,7 +91,7 @@ def run_scenarios(
                 trials.append(_openai_trial(scenario, trial_index, model))
             else:
                 raise ValueError(f"unknown backend: {backend}")
-        tasks.append(
+        task: dict[str, Any] = (
             {
                 "task_id": scenario["id"],
                 "expected_tools": list(scenario.get("expected_tools", [])),
@@ -105,6 +105,9 @@ def run_scenarios(
                 "trials": trials,
             }
         )
+        if scenario.get("tool_failure_markers"):
+            task["tool_failure_markers"] = list(scenario["tool_failure_markers"])
+        tasks.append(task)
     bundle = {"schema_version": SCHEMA_VERSION, "tasks": tasks}
     validate_document(bundle, "bundle")
     return bundle

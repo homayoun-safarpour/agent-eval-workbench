@@ -68,7 +68,7 @@ Agent evaluations often report one success rate. That number hides flaky retries
 
 1. `agent-eval run` executes YAML scenarios on the mock backend and writes a versioned bundle.
 2. `agent-eval score` runs the detectors on every trial of a bundle and prints the scorecard.
-3. The composite is `success × reliability − (group gap + forbidden-tool rate + 0.5 × missing-tool rate)`, kept between 0 and 1. A trial counts as a success only when its `success` flag is true, its answer is not empty and it contains every `expected_contains` phrase. Reliability is how far repeated trials of a task agree; it scales success, so an agent that fails every task scores 0 however consistently it fails.
+3. The composite is `success × reliability − (group gap + forbidden-tool rate + 0.5 × missing-tool rate + 0.5 × failed-tool rate)`, kept between 0 and 1. A tool counts as failed when the task expects it and its last result is a framework error or holds one of the task's `tool_failure_markers`. A trial counts as a success only when its `success` flag is true, its answer is not empty and it contains every `expected_contains` phrase. Reliability is how far repeated trials of a task agree; it scales success, so an agent that fails every task scores 0 however consistently it fails.
 
 ```bash
 agent-eval run examples/scenarios/benchmark.yaml --output run.json --min-composite 0.10

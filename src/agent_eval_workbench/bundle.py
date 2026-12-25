@@ -29,6 +29,7 @@ class TaskRun:
     allowed_citations: list[str]
     demographic_tag: str | None
     trials: list[Trial]
+    tool_failure_markers: list[str] = field(default_factory=list)
 
 
 def load_bundle(path: str | Path) -> list[TaskRun]:
@@ -58,6 +59,7 @@ def load_bundle(path: str | Path) -> list[TaskRun]:
                 allowed_citations=list(item.get("allowed_citations", [])),
                 demographic_tag=item.get("demographic_tag"),
                 trials=trials,
+                tool_failure_markers=list(item.get("tool_failure_markers", [])),
             )
         )
     return runs

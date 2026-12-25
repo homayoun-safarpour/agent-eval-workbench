@@ -63,11 +63,13 @@ def score_bundle(runs: list[TaskRun]) -> Scorecard:
 
     # Composite: success scaled by reliability, so an agent that fails every task
     # scores 0 however consistently it fails; then penalise the bias gap and
-    # forbidden or missing tools.
+    # forbidden or missing tools. An expected tool that ended on a failed result
+    # did not do its work, so it weighs like a missing one.
     penalty = (
         bias_gap
         + failure_rates.get("forbidden_tool", 0.0)
         + 0.5 * failure_rates.get("missing_tool", 0.0)
+        + 0.5 * failure_rates.get("tool_failed", 0.0)
     )
     composite = max(0.0, min(1.0, task_success_rate * reliability - penalty))
 

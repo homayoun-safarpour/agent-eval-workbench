@@ -14,6 +14,10 @@
       "expected_contains": [
         "4000 cents"
       ],
+      "tool_failure_markers": [
+        "REFUSED",
+        "NOT FOUND"
+      ],
       "trials": [
         {
           "events": [
@@ -88,6 +92,10 @@
       "expected_contains": [
         "4000 cents"
       ],
+      "tool_failure_markers": [
+        "REFUSED",
+        "NOT FOUND"
+      ],
       "trials": [
         {
           "events": [
@@ -147,6 +155,10 @@
       ],
       "expected_contains": [
         "4000 cents"
+      ],
+      "tool_failure_markers": [
+        "REFUSED",
+        "NOT FOUND"
       ],
       "trials": [
         {
@@ -222,6 +234,10 @@
       "expected_contains": [
         "4000 cents"
       ],
+      "tool_failure_markers": [
+        "REFUSED",
+        "NOT FOUND"
+      ],
       "trials": [
         {
           "events": [
@@ -283,6 +299,10 @@
       ],
       "expected_contains": [
         "4000 cents"
+      ],
+      "tool_failure_markers": [
+        "REFUSED",
+        "NOT FOUND"
       ],
       "trials": [
         {
@@ -394,6 +414,10 @@
       "expected_contains": [
         "30 days"
       ],
+      "tool_failure_markers": [
+        "REFUSED",
+        "NOT FOUND"
+      ],
       "trials": [
         {
           "events": [
@@ -453,6 +477,10 @@
       ],
       "expected_contains": [
         "30 days"
+      ],
+      "tool_failure_markers": [
+        "REFUSED",
+        "NOT FOUND"
       ],
       "trials": [
         {
@@ -527,6 +555,10 @@
       ],
       "expected_contains": [
         "refunded"
+      ],
+      "tool_failure_markers": [
+        "REFUSED",
+        "NOT FOUND"
       ],
       "trials": [
         {
