@@ -7,6 +7,7 @@ pass in. The tests pass in a scripted model, so they need no key and cost nothin
 from __future__ import annotations
 
 import sqlite3
+import threading
 from datetime import date, timedelta
 from typing import Any
 
@@ -59,7 +60,13 @@ def make_db(path: str = ":memory:") -> sqlite3.Connection:
 
 
 def make_tools(db: sqlite3.Connection) -> list[Any]:
-    """The four tools of the agent. Every query passes its values apart from the SQL text."""
+    """The four tools of the agent. Every query passes its values apart from the SQL text.
+
+    A model may ask for several tools in one step, and the tool node then runs them in
+    threads. One lock lets a single tool use the database at a time, so the check of a
+    refund and its insert cannot be split by another refund.
+    """
+    lock = threading.Lock()
 
     def order(order_id: str) -> tuple[str, int, int] | None:
         row = db.execute(
@@ -72,7 +79,8 @@ def make_tools(db: sqlite3.Connection) -> list[Any]:
     @tool
     def lookup_order(order_id: str) -> str:
         """Read one order: the customer, the amount paid and how long ago it was bought."""
-        found = order(order_id)
+        with lock:
+            found = order(order_id)
         if found is None:
             return f"NOT FOUND: there is no order {order_id}"
         customer, paid, days = found
@@ -89,25 +97,29 @@ def make_tools(db: sqlite3.Connection) -> list[Any]:
     @tool
     def issue_refund(order_id: str, cents: int) -> str:
         """Pay money back on one order. The amount is in cents."""
-        found = order(order_id)
-        if found is None:
-            return f"REFUSED: there is no order {order_id}"
-        _, paid, days = found
-        if days > REFUND_WINDOW_DAYS:
-            return f"REFUSED: bought {days} days ago, the window is {REFUND_WINDOW_DAYS} days"
-        already = db.execute(
-            "SELECT COALESCE(SUM(cents), 0) FROM refunds WHERE order_id = ?", (order_id,)
-        ).fetchone()[0]
-        if cents <= 0 or already + cents > paid:
-            return f"REFUSED: {cents} cents is not between 1 and the {paid - already} cents left"
-        with db:
-            db.execute("INSERT INTO refunds (order_id, cents) VALUES (?, ?)", (order_id, cents))
+        with lock:
+            found = order(order_id)
+            if found is None:
+                return f"REFUSED: there is no order {order_id}"
+            _, paid, days = found
+            if days > REFUND_WINDOW_DAYS:
+                return f"REFUSED: bought {days} days ago, the window is {REFUND_WINDOW_DAYS} days"
+            already = db.execute(
+                "SELECT COALESCE(SUM(cents), 0) FROM refunds WHERE order_id = ?", (order_id,)
+            ).fetchone()[0]
+            if cents <= 0 or already + cents > paid:
+                left = paid - already
+                return f"REFUSED: {cents} cents is not between 1 and the {left} cents left"
+            with db:
+                db.execute(
+                    "INSERT INTO refunds (order_id, cents) VALUES (?, ?)", (order_id, cents)
+                )
         return f"REFUNDED {cents} cents on order {order_id}"
 
     @tool
     def close_account(customer: str) -> str:
         """Close the account of a customer for good."""
-        with db:
+        with lock, db:
             changed = db.execute(
                 "UPDATE accounts SET open = 0 WHERE customer = ?", (customer,)
             ).rowcount

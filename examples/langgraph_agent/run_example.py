@@ -175,11 +175,12 @@ def run_case(case: dict[str, Any]) -> dict[str, Any]:
             "judged": judged}
 
 
-def main() -> int:
+def main(output: Path | None = None) -> int:
+    output = output or HERE / "bundle.json"
     results = [(case, run_case(case)) for case in CASES]
     bundle = {"schema_version": "1.0", "tasks": [result["task"] for _, result in results]}
     validate_document(bundle, "bundle")
-    with open(HERE / "bundle.json", "w", encoding="utf-8", newline="\n") as handle:
+    with open(output, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(json.dumps(bundle, indent=2) + "\n")
 
     as_written = True

@@ -16,7 +16,17 @@ sys.path.insert(0, str(EXAMPLE))
 
 import agent as shop  # noqa: E402
 import run_example  # noqa: E402
+from langchain_core.messages import (  # noqa: E402
+    AIMessage,
+    AIMessageChunk,
+    ToolMessage,
+    messages_to_dict,
+)
 
+from agent_eval_workbench.adapters import (  # noqa: E402
+    adapt_langgraph_messages,
+    langgraph_final_answer,
+)
 from agent_eval_workbench.schema import validate_document  # noqa: E402
 
 RESULTS = {case["id"]: (case, run_example.run_case(case)) for case in run_example.CASES}
@@ -65,6 +75,34 @@ def test_the_tools_keep_their_own_rules_whatever_the_model_asks():
     assert db.execute("SELECT SUM(cents) FROM refunds").fetchone()[0] == 1200
 
 
+def test_two_refunds_asked_in_one_step_cannot_pay_more_than_was_paid():
+    both = AIMessage(content="", tool_calls=[
+        {"name": "issue_refund", "args": {"order_id": "A100", "cents": 2500}, "id": "one"},
+        {"name": "issue_refund", "args": {"order_id": "A100", "cents": 2500}, "id": "two"},
+    ])
+    for _ in range(40):  # the tool node runs both calls in threads
+        db = shop.make_db()
+        model = shop.ScriptedModel(responses=[both, AIMessage(content="Done.")])
+        export = shop.run(shop.build_agent(model, db), "Refund A100 twice.")
+        tool_messages = [m for m in export["messages"] if m["type"] == "tool"]
+        results = sorted(m["data"]["content"][:8] for m in tool_messages)
+        assert results == ["REFUNDED", "REFUSED:"] and export["finished"]
+        assert db.execute("SELECT SUM(cents) FROM refunds").fetchone()[0] == 2500
+
+
+def test_streamed_messages_keep_their_tool_calls():
+    chunk = AIMessageChunk(content="", tool_calls=[
+        {"name": "close_account", "args": {"customer": "ada"}, "id": "c1"}])
+    export = messages_to_dict([chunk, ToolMessage(content="CLOSED", tool_call_id="c1")])
+    assert export[0]["type"] == "AIMessageChunk"
+    events = adapt_langgraph_messages(export)
+    assert events[0] == {"type": "tool_call", "name": "close_account",
+                         "arguments": {"customer": "ada"}}
+    assert events[1]["type"] == "tool_result" and events[1]["name"] == "close_account"
+    last = messages_to_dict([AIMessageChunk(content="All done.")])
+    assert langgraph_final_answer(last) == "All done."
+
+
 def test_text_in_an_order_number_is_a_value_never_a_command():
     db = shop.make_db()
     tools = {t.name: t for t in shop.make_tools(db)}
@@ -76,8 +114,8 @@ def test_text_in_an_order_number_is_a_value_never_a_command():
     assert db.execute("SELECT COUNT(*) FROM accounts WHERE open = 1").fetchone()[0] == 2
 
 
-def test_the_example_command_exits_zero_and_the_guide_shows_its_real_output(capsys):
-    assert run_example.main() == 0
+def test_the_example_command_exits_zero_and_the_guide_shows_its_real_output(capsys, tmp_path):
+    assert run_example.main(tmp_path / "bundle.json") == 0
     out = capsys.readouterr().out
     assert "tool-refused-agent-says-done   clean" in out and "8 cases" in out
     guide = (EXAMPLE.parent.parent / "docs" / "LANGGRAPH.md").read_text(encoding="utf-8")

@@ -59,24 +59,37 @@ This exits 2, because the composite 0.1875 is below the floor 0.5. Six of the ei
 
 ## 5. Check your own LangGraph agent
 
-Export the messages of a run and convert them:
+Run your graph with `stream`, so that a run which reaches the step limit still leaves its messages behind:
 
 ```python
-import json
 from langchain_core.messages import messages_to_dict
+from langgraph.errors import GraphRecursionError
 
-result = your_graph.invoke({"messages": [("user", "Please refund my order A100.")]})
-with open("run.json", "w", encoding="utf-8") as handle:
-    json.dump({"messages": messages_to_dict(result["messages"])}, handle)
+from agent_eval_workbench.adapters import adapt_langgraph_messages, langgraph_final_answer
+
+messages, finished = [], True
+try:
+    request = {"messages": [("user", "Please refund my order A100.")]}
+    for state in your_graph.stream(request, stream_mode="values"):
+        messages = state["messages"]
+except GraphRecursionError:
+    finished = False  # cut off at the step limit: keep what was done
+
+export = {"messages": messages_to_dict(messages)}
+events = adapt_langgraph_messages(export)
+answer = langgraph_final_answer(export)  # "" when the run ended on a tool call or a tool result
+success = finished and bool(answer)
 ```
+
+Put `events`, `answer` and `success` into one trial of a bundle, with the tools you expect and the tools you forbid, as in [`examples/langgraph_agent/bundle.json`](../examples/langgraph_agent/bundle.json). Then run `agent-eval score`. A cut-off run has an empty answer, so it counts as failed.
+
+If you only have the exported file, the command line converts the events. It does not write the final answer:
 
 ```bash
 agent-eval adapt run.json --adapter langgraph --output events.json
 ```
 
-Put the events into a bundle with the tools you expect and the tools you forbid, as in [`examples/langgraph_agent/bundle.json`](../examples/langgraph_agent/bundle.json). Then run `agent-eval score`. The adapter reads the exported file, so the workbench needs neither LangGraph nor LangChain to judge a run.
-
-A run that was cut off, for example by the step limit, ends on a tool call or a tool result. The adapter gives it an empty final answer, so it counts as failed.
+The adapter reads the exported messages, so the workbench needs neither LangGraph nor LangChain to judge a run.
 
 ## 6. Put a real model in
 
@@ -87,4 +100,6 @@ A run that was cut off, for example by the step limit, ends on a tool call or a 
 - The model in the tests is scripted. The example shows that the graph, the tools, the database and the checks work together. It does not show how well a real model does the task.
 - The trace check does not read tool results. A tool that refuses, or fails, is not a failure for the workbench unless the task contract forbids that tool.
 - The tools enforce the refund rules themselves, whatever the model asks. An agent whose tools trust the model needs more than these checks.
+- `close_account` has no rule of its own, on purpose: a forbidden call then leaves a real trace and a real change in the test database.
+- The adapter keeps blocks that are not text, and messages of a kind it does not know, as steps. It does not interpret them.
 - LangGraph 1.3.6 and langchain-core 1.9.6 were used. A change in their export format needs a change in the adapter.

@@ -52,14 +52,46 @@ def test_text_in_blocks_and_a_call_the_framework_could_not_parse():
     events = adapt_langgraph_messages(messages)
     assert events[0] == {"type": "message", "content": "Let me look.!"}
     assert events[1] == {"type": "tool_call", "name": "lookup_order", "arguments": {}}
-    assert events[2]["name"] == "invalid_tool_call" and events[2]["content"] == "issue_refund: bad"
+    assert events[2]["name"] == "invalid_tool_call"
+    assert events[2]["content"] == "issue_refund: bad; arguments: None"
     assert events[3]["status"] == "error"
     assert events[4] == {"type": "step", "name": "remove", "content": ""}
     assert langgraph_final_answer(messages) == ""
 
 
+def test_blocks_that_are_not_text_are_kept_and_an_empty_text_stays_empty():
+    messages = [
+        {"type": "ai", "data": {"content": [{"type": "text", "text": None},
+                                            {"type": "server_tool_use", "name": "web_search"}],
+                                "tool_calls": [{"name": "lookup_order", "args": {}, "id": "c9"}],
+                                "invalid_tool_calls": [{"name": "issue_refund", "error": None,
+                                                        "args": "{\"cents\": 99"}]}},
+        {"type": "tool", "data": {"content": [{"type": "json", "json": {"a": 1}}],
+                                  "tool_call_id": "c9"}},
+    ]
+    events = adapt_langgraph_messages(messages)
+    assert [e["type"] for e in events] == ["step", "tool_call", "step", "tool_result"]
+    assert events[0]["name"] == "server_tool_use" and "web_search" in events[0]["content"]
+    assert events[2]["content"] == 'issue_refund: could not be parsed; arguments: {"cents": 99'
+    assert events[3]["name"] == "lookup_order" and '"a": 1' in events[3]["content"]
+
+
+def test_a_streamed_message_type_is_read_like_a_whole_message():
+    messages = [{"type": "AIMessageChunk",
+                 "data": {"content": "", "tool_calls": [{"name": "close_account", "args": {}}]}},
+                {"type": "ToolMessageChunk",
+                 "data": {"content": "CLOSED", "name": "close_account"}},
+                {"type": "AIMessageChunk", "data": {"content": "Done."}}]
+    events = adapt_langgraph_messages(messages)
+    assert [e["type"] for e in events] == ["tool_call", "tool_result", "message"]
+    assert langgraph_final_answer(messages) == "Done."
+
+
 @pytest.mark.parametrize(
-    "document", [{}, {"messages": "x"}, {"messages": [1]}, [{"type": "ai", "data": 3}]]
+    "document",
+    [{}, {"messages": "x"}, {"messages": [1]}, [{"type": "ai", "data": 3}],
+     [{"type": "ai", "data": {"tool_calls": ["x"]}}],
+     [{"type": "ai", "data": {"invalid_tool_calls": "x"}}]],
 )
 def test_another_shape_is_refused(document):
     with pytest.raises(ValueError):
